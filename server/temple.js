@@ -172,6 +172,15 @@ export function readDaily(room, kind, now = Date.now()) {
   const item = templeOf(room)[kind === 'notice' ? 'notices' : 'timetables'].find(v => v.date === koreaDay(now));
   return item ? structuredClone(item) : kind==='notice'?{date:koreaDay(now),text:'',taskLines:[]}:{date:koreaDay(now),text:''};
 }
+export function readNotice(room,date,now=Date.now()){
+  const today=koreaDay(now),notices=templeOf(room).notices;
+  const selected=date===undefined?today:date;
+  ensure(typeof selected==='string'&&DATE.test(selected)&&selected<=today,'알림장 날짜를 다시 골라주세요.');
+  const item=notices.find(entry=>entry.date===selected);
+  ensure(selected===today||item,'저장된 알림장을 찾지 못했어요. 다시 열어주세요.');
+  return {...(item?structuredClone(item):{date:today,text:'',taskLines:[]}),today,
+    noticeDates:notices.filter(entry=>entry.date<today).map(entry=>entry.date).sort().reverse(),isPast:selected!==today};
+}
 export function recordReward(room, playerId, amount, now = Date.now()) {
   if (typeof playerId !== 'string' || !playerId || !Number.isSafeInteger(amount)) throw new Error('invalid reward');
   if (amount <= 0) return;

@@ -93,7 +93,7 @@ import { checkChatRate } from './chat-rate.js';
 import { chatScope, canReadChat, visibleHistory, requestSummon, respondSummon } from './social.js';
 import {inviteParty,respondParty,leaveParty,invitePiscesPair,respondPiscesPair,settlePiscesPairs,activePiscesPair} from './party.js';
 import { studentAccessOpen, STUDENT_HOURS_MESSAGE } from './access-hours.js';
-import {readDaily,saveNotice,readTimetable,saveTimetable,assignmentById,markAssignmentDone,recentAssignments,incompleteAssignments,weeklyRewards,resetWeeklyRewards,recordReward,koreaDay,weekStart} from './temple.js';
+import {readDaily,readNotice,saveNotice,readTimetable,saveTimetable,assignmentById,markAssignmentDone,recentAssignments,incompleteAssignments,weeklyRewards,resetWeeklyRewards,recordReward,koreaDay,weekStart} from './temple.js';
 import {validateWork,saveReport,reviseReport,awardReport,proposeDistribution,confirmDistribution,cancelDistribution,reconcileMembership} from './department-work.js';
 import {moveMonsters,strikeMonsters,monstersInAttackArea} from './monsters.js';
 import {disarmSpiritBlueStar} from './spirit-blue-stars.js';
@@ -1674,7 +1674,8 @@ export function createClassroomServer({teacherKey, adminPassword=randomBytes(24)
         if(advanceMissions(room,player,'timetable-read',undefined,clock()))roster(room);
         return {kind,...readTimetable(room),canEdit:player.role==='teacher'};
       }
-      return {kind,...readDaily(room,kind,clock()),canEdit:player.role==='teacher'};
+      const notice=readNotice(room,data.date,clock());
+      return {kind,...notice,canEdit:player.role==='teacher'&&!notice.isPast};
     });
     action('temple:weekly:reset',data=>{
       const {room,player,pillar}=templeAccess(data);
@@ -1685,8 +1686,10 @@ export function createClassroomServer({teacherKey, adminPassword=randomBytes(24)
     action('temple:save',data=>{
       const {room,player,pillar}=templeAccess(data);ensure(player.role==='teacher','선생님만 내용을 바꿀 수 있어요.');
       ensure(pillar.service==='notice','알림장 기둥에서 저장해주세요.');
+      const now=clock();
+      ensure(data.date===undefined||data.date===koreaDay(now),'오늘 날짜가 바뀌었어요. 알림장을 다시 열어주세요.');
       ensure(typeof data.text==='string'&&data.text.length<=2000,'내용은 2000자 이내로 적어주세요.');
-      try{const result=saveNotice(room,data.text,data.taskLineIndexes??[],clock());roster(room);return {kind:pillar.service,...result,canEdit:true};}
+      try{saveNotice(room,data.text,data.taskLineIndexes??[],now);roster(room);return {kind:pillar.service,...readNotice(room,undefined,now),canEdit:true};}
       catch(error){if(error.message.startsWith('Invalid temple:'))throw new GameError('알림장 과제 표시를 확인해주세요. 비어 있지 않은 줄만 체크할 수 있어요.');throw error;}
     });
     action('temple:timetable:save',data=>{

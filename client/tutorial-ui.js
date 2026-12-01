@@ -6,7 +6,7 @@ import {journeyDestination,createJourneyGuide,tutorialButtonArrowPlacement} from
 
 const HELP={
  moved:'방향키나 WASD로 걸어 보세요. 휴대전화에서는 조이스틱을 밀거나 바닥을 짧게 눌러요. 그다음 화살표를 따라 네 기둥을 각각 조사해요.',
- 'pillar-notice':'오늘의 알림장이에요. 기둥 가까이에서 F 또는 조사하기를 눌러요.',
+ 'pillar-notice':'알림장이에요. 기둥 가까이에서 F 또는 조사하기를 눌러요.',
  'pillar-effects':'사용 중인 아이템을 확인하는 기둥이에요. 가까이에서 조사해 보세요.',
  'pillar-timetable':'오늘의 시간표를 볼 수 있어요. 기둥 가까이에서 조사해 보세요.',
  'pillar-weekly':'이번 주 받은 별을 확인할 수 있어요. 기둥 가까이에서 조사해 보세요.',

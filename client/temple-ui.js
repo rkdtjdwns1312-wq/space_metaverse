@@ -22,6 +22,25 @@ export function createTempleUI({request,stop,toast,getRoom,getSelfId}){
   // 고정된 화면 뼈대만 HTML로 만듭니다. 학생 이름·교사 내용은 모두 textContent로 넣습니다.
   dialog.innerHTML='<header><h2 id="temple-title"></h2><button id="temple-close" type="button" class="secondary">닫기</button></header><p id="temple-description"></p><div id="temple-content" tabindex="0"></div><div id="temple-notice-rows" hidden></div><button id="temple-add-line" type="button" class="secondary" hidden>줄 추가</button><p id="temple-error" role="alert"></p><button id="temple-save" class="primary" type="button" hidden>저장하기</button><button id="temple-refresh" class="secondary" type="button" hidden>새로 보기</button>';
   pinDialogHeader(dialog);document.body.append(dialog);const $=id=>dialog.querySelector('#temple-'+id);let selected=null,result=null,revision=0,effectTab='item';const selectedXp=new Map();
+  let noticeDraft=null,noticeBusy=false;
+  const noticeNav=document.createElement('section');noticeNav.id='temple-notice-navigation';noticeNav.hidden=true;
+  noticeNav.innerHTML='<div class="notice-view-tabs" aria-label="알림장 선택"><button id="temple-notice-today" class="secondary" type="button" aria-pressed="true">오늘의 알림장</button><button id="temple-notice-past" class="secondary" type="button" aria-pressed="false">지난 알림장</button></div><label id="temple-notice-date-label" hidden>날짜 고르기<select id="temple-notice-date" aria-label="지난 알림장 날짜"></select></label>';
+  $('description').before(noticeNav);
+  function noticeControls(){
+    for(const id of ['notice-today','notice-past','notice-date','add-line'])$(id).disabled=noticeBusy;
+    for(const control of $('notice-rows').querySelectorAll('input,button'))control.disabled=noticeBusy;
+  }
+  function keepNoticeDraft(){if(result?.kind==='notice'&&result.canEdit)noticeDraft={date:result.date,rows:[...$('notice-rows').children].map(row=>({text:row.querySelector('.notice-line').value,checked:row.querySelector('.notice-task input').checked}))};}
+  function noticeNavigation(){
+    noticeNav.hidden=result.kind!=='notice';if(noticeNav.hidden)return;
+    $('notice-today').setAttribute('aria-pressed',String(!result.isPast));$('notice-past').setAttribute('aria-pressed',String(!!result.isPast));
+    const dates=result.noticeDates||[];$("notice-date-label").hidden=!result.isPast||!dates.length;
+    $('notice-date').replaceChildren(...dates.map(date=>Object.assign(document.createElement('option'),{value:date,textContent:date})));
+    $('notice-date').value=result.isPast?result.date||'':'';noticeControls();
+  }
+  $('notice-today').onclick=()=>{if(!noticeBusy&&result?.isPast)load();};
+  $('notice-past').onclick=()=>{if(noticeBusy||!result||result.isPast)return;keepNoticeDraft();const date=result.noticeDates?.[0];if(date)load(date);else{result={...result,date:null,text:'',taskLines:[],isPast:true,canEdit:false};render();}};
+  $('notice-date').onchange=()=>load($('notice-date').value);
   const effectTabs=document.createElement('div');effectTabs.id='temple-effect-tabs';effectTabs.hidden=true;
   for(const [kind,label] of [['item','사용 중인 아이템'],['ability','사용 중인 별 능력']]){
     const button=document.createElement('button');button.type='button';button.className='secondary';button.dataset.effectTab=kind;button.textContent=label;
@@ -122,19 +141,20 @@ export function createTempleUI({request,stop,toast,getRoom,getSelfId}){
     row.append(input,label,remove);rows.append(row);if(focus)input.focus();}
   function renderNoticeRows(){
     if(result?.kind!=='notice'||!result.canEdit)return;
+    if(noticeDraft?.date===result.date){$('notice-rows').replaceChildren();for(const row of noticeDraft.rows)addNoticeRow(row.text,row.checked);return;}
     const rows=$('notice-rows'),marked=new Set((result.taskLines||[]).map(row=>row.lineIndex));rows.replaceChildren();
     String(result.text||'').split('\n').forEach((line,index)=>addNoticeRow(line,marked.has(index)));
   }
   $('add-line').onclick=()=>addNoticeRow('',false,true);
   function renderNotice(){
     const rows=(result.text||'').split('\n').map((text,index)=>({text:text.trim(),index})).filter(row=>row.text);
-    if(!rows.length){$('content').textContent='선생님이 아직 내용을 등록하지 않았어요.';return;}
+    if(!rows.length){$('content').textContent=result.isPast&&!result.date?'저장된 지난 알림장이 없어요.':result.isPast?'이 날짜에 저장된 내용이 없어요.':'선생님이 아직 오늘 내용을 등록하지 않았어요.';return;}
     const marked=new Map((result.taskLines||[]).map(row=>[row.lineIndex,row.assignmentId]));
     const own=getRoom()?.players.find(p=>p.id===getSelfId()),tasks=own?.tasks||[],list=document.createElement('ul');list.className='notice-lines';
     for(const row of rows){
       const li=document.createElement('li'),span=document.createElement('span');span.textContent=row.text;li.append(span);
       if(marked.has(row.index)){
-        if(result.canEdit){const badge=document.createElement('small');badge.textContent='과제';li.append(badge);}
+        if(result.canEdit||result.isPast){const badge=document.createElement('small');badge.textContent='과제';li.append(badge);}
         else{
           const button=document.createElement('button');button.type='button';button.className='small secondary';
           const copied=tasks.some(task=>task.assignmentId===marked.get(row.index));
@@ -161,21 +181,27 @@ export function createTempleUI({request,stop,toast,getRoom,getSelfId}){
     table.append(body);$('content').replaceChildren(table);
   }
   function render(){
+    noticeNavigation();
     reset.hidden=result.kind!=='weekly'||!result.canReset;
     $('error').textContent='';const daily=['notice','timetable'].includes(result.kind);
     effectTabs.hidden=result.kind!=='effects';
     $('save').hidden=!result.canEdit;$('content').hidden=result.kind==='notice'&&result.canEdit;$('notice-rows').hidden=result.kind!=='notice'||!result.canEdit;$('add-line').hidden=result.kind!=='notice'||!result.canEdit;$('refresh').hidden=daily;
     if(result.kind==='timetable'){$('description').textContent='';renderTimetable();}
-    else if(daily){$('description').textContent=result.date+' · 오늘';if(result.canEdit)renderNoticeRows();else renderNotice();}
+    else if(daily){$('description').textContent=result.isPast?(result.date?result.date+' · 지난 알림장 · 읽기 전용':'지난 알림장은 저장된 최근 30회분에서 골라 볼 수 있어요.'):result.date+' · 오늘';if(result.canEdit)renderNoticeRows();else renderNotice();}
     else if(result.kind==='weekly'){
       $('description').textContent=result.week+' 월요일부터 이번 주에 받은 별 파편 · 잔액과 달라요';const ul=document.createElement('ul');
       for(const r of result.rows){const li=document.createElement('li');li.textContent=r.nickname+' · ★ '+r.total+'개';ul.append(li);}
       $('content').replaceChildren(result.rows.length?ul:Object.assign(document.createElement('p'),{textContent:'아직 등록된 친구가 없어요.'}));
     }else{$('description').textContent='';renderEffects();}
   }
-  async function load(){const rev=++revision;try{const data=await request('temple:read',{objectId:selected.id});if(rev!==revision||!dialog.open)return;result=data;render();}catch(e){if(rev===revision)$('error').textContent=e.message;}}
-  $('refresh').onclick=load;
-  $('save').onclick=async()=>{if(!selected)return;const rev=revision;$('save').disabled=true;try{let data;if(result?.kind==='timetable'){const cells=[...$('content').querySelectorAll('tbody tr')].map(tr=>[...tr.querySelectorAll('input')].map(input=>input.value));data=await request('temple:timetable:save',{objectId:selected.id,cells});}else{const rows=[...$('notice-rows').children].map(row=>({text:row.querySelector('.notice-line').value.trim(),task:row.querySelector('.notice-task input').checked})).filter(row=>row.text);const text=rows.map(row=>row.text).join('\n');if(text.length>2000)throw new Error('알림장은 2000자 이내로 적어주세요.');const taskLineIndexes=rows.flatMap((row,index)=>row.task?[index]:[]);data=await request('temple:save',{objectId:selected.id,text,taskLineIndexes});}if(rev===revision&&dialog.open){result=data;render();toast(result.kind==='timetable'?'시간표를 저장했어요.':'오늘의 내용을 저장했어요.');}}catch(e){if(rev===revision)$('error').textContent=e.message;}finally{$('save').disabled=false;}};
+  async function load(date){
+    if(!selected)return;const rev=++revision;noticeBusy=true;noticeControls();$('save').disabled=true;$('error').textContent='';
+    try{const data=await request('temple:read',{objectId:selected.id,...(typeof date==='string'?{date}:{})});if(rev!==revision||!dialog.open)return;result=data;render();}
+    catch(e){if(rev===revision&&dialog.open){if(result)render();$('error').textContent=e.message;}}
+    finally{if(rev===revision){noticeBusy=false;noticeControls();$('save').disabled=false;}}
+  }
+  $('refresh').onclick=()=>load();
+  $('save').onclick=async()=>{if(!selected||noticeBusy||!result?.canEdit)return;const rev=revision;noticeBusy=true;noticeControls();$('save').disabled=true;try{let data;if(result?.kind==='timetable'){const cells=[...$('content').querySelectorAll('tbody tr')].map(tr=>[...tr.querySelectorAll('input')].map(input=>input.value));data=await request('temple:timetable:save',{objectId:selected.id,cells});}else{const rows=[...$('notice-rows').children].map(row=>({text:row.querySelector('.notice-line').value.trim(),task:row.querySelector('.notice-task input').checked})).filter(row=>row.text);const text=rows.map(row=>row.text).join('\n');if(text.length>2000)throw new Error('알림장은 2000자 이내로 적어주세요.');const taskLineIndexes=rows.flatMap((row,index)=>row.task?[index]:[]);data=await request('temple:save',{objectId:selected.id,date:result.date,text,taskLineIndexes});}if(rev===revision&&dialog.open){noticeDraft=null;result=data;render();toast(result.kind==='timetable'?'시간표를 저장했어요.':'오늘의 내용을 저장했어요.');}}catch(e){if(rev===revision)$('error').textContent=e.message;}finally{if(rev===revision){noticeBusy=false;noticeControls();$('save').disabled=false;}}};
   setInterval(tickEffects,1000);
-  return {open(pillar){stop();selected=pillar;result=null;effectTab='item';reset.hidden=true;effectTabs.hidden=true;$('title').textContent=pillar.name;$('description').textContent='불러오는 중…';$('content').replaceChildren();$('error').textContent='';for(const id of ['notice-rows','add-line','save','refresh'])$(id).hidden=true;if(!dialog.open)dialog.showModal();load();}};
+  return {open(pillar){stop();selected=pillar;result=null;noticeDraft=null;noticeBusy=false;noticeNav.hidden=pillar.service!=='notice';$('notice-date-label').hidden=true;$('notice-today').setAttribute('aria-pressed','true');$('notice-past').setAttribute('aria-pressed','false');effectTab='item';reset.hidden=true;effectTabs.hidden=true;$('title').textContent=pillar.name;$('description').textContent='불러오는 중…';$('content').replaceChildren();$('error').textContent='';for(const id of ['notice-rows','add-line','save','refresh'])$(id).hidden=true;if(!dialog.open)dialog.showModal();load();}};
 }

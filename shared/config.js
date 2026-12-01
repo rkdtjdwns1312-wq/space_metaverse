@@ -58,7 +58,7 @@ const LEGACY_PLAZA = Object.freeze({ id: 'space-plaza', name: '별의 기원', w
     {id:'life-star',name:'생명의별',x:1800,y:1285,radius:26,kind:'life-star',color:'#ffffff',passable:true},
     {id:'exploration-flask',name:'우주 탐사 장치',x:2280,y:1320,radius:56,kind:'exploration',color:'#dbb5ff',interactionBox:{left:-36,right:36,top:-160,bottom:20}},
     {id:'starlight-archive',name:'별빛 기록소',x:1320,y:1320,radius:56,kind:'starlight-archive',color:'#d7c6ee',passable:true,interactionBox:{left:-90,right:90,top:-170,bottom:30}},
-    {id:'pillar-notice',name:'오늘의 알림장',x:1540,y:1180,radius:30,kind:'pillar',service:'notice',color:'#f4d9ea'},
+    {id:'pillar-notice',name:'알림장',x:1540,y:1180,radius:30,kind:'pillar',service:'notice',color:'#f4d9ea'},
     {id:'pillar-effects',name:'사용 중인 아이템 · 능력',x:2060,y:1180,radius:30,kind:'pillar',service:'effects',color:'#dacff6'},
     {id:'pillar-timetable',name:'오늘의 시간표',x:1540,y:1390,radius:30,kind:'pillar',service:'timetable',color:'#c9e8e0'},
     {id:'pillar-weekly',name:'이번 주 받은 별',x:2060,y:1390,radius:30,kind:'pillar',service:'weekly',color:'#ffedbb'},

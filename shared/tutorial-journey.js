@@ -12,7 +12,7 @@ const zone=(id,label,mapId,area)=>({id,label,source:'zone',mapId,...area});
 export const JOURNEY_STEPS=Object.freeze([
   {stage:1,title:'우주와 소통해볼까요?',description:'직접 움직이고 서로 다른 기둥 4개를 모두 살펴보세요.',goals:[
     {id:'moved',label:'방향키나 조이스틱으로 직접 움직이기',source:'movement'},
-    pillar('pillar-notice','오늘의 알림장 살펴보기',1540,1180),pillar('pillar-effects','사용 중인 아이템 살펴보기',2060,1180),
+    pillar('pillar-notice','알림장 살펴보기',1540,1180),pillar('pillar-effects','사용 중인 아이템 살펴보기',2060,1180),
     pillar('pillar-timetable','오늘의 시간표 살펴보기',1540,1390),pillar('pillar-weekly','이번 주 받은 별 살펴보기',2060,1390)]},
   {stage:2,title:'우주를 살펴볼까요?',description:'광장 네 모서리의 문과 연결된 구역을 방문하고 전체 우주 지도를 열어 보세요.',goals:[
     ...['black-hole','department','market','assignment'].flatMap(id=>{const area=id==='black-hole'?{...PLAZA_ROUTES.find(r=>r.id===id),rx:170,ry:170}:PLAZA_LAYOUT.islands.find(a=>a.id===id),goal=zone(id,area.name+' 구역 방문하기',PLAZA_AREA_IDS[id]||'space-plaza',{x:area.x,y:area.y,rx:area.rx,ry:area.ry});return id==='department'?[goal,{...ui('department-menu','메뉴에서 행성 만들기 버튼 확인하기'),requires:['department']}]:[goal];}),
