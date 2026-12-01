@@ -1,3 +1,5 @@
+import {isEasyExplanation} from './explanation-mode.js';
+import {EASY_TUTORIAL_HELP} from './easy-guide-data.js';
 import {JOURNEY_STEPS,JOURNEY_ITEM_IDS} from '/shared/tutorial-journey.js';
 import {avatarSizeOf} from '/shared/avatar-size.js';
 import {journeyDestination,createJourneyGuide,tutorialButtonArrowPlacement} from './tutorial-directions.js';
@@ -44,7 +46,7 @@ export function createTutorialUI({request,stop,toast,getRoom,getSelfId,screenPoi
  const practice=document.createElement('dialog');practice.id='journey-planet-practice-dialog';practice.setAttribute('aria-labelledby','journey-planet-practice-title');
  practice.innerHTML='<h2 id="journey-planet-practice-title">행성 만들기 연습</h2><p>지금은 연습시간이라 행성을 만들 수는 없어요</p><div class="dialog-actions"><button id="journey-planet-practice-close" class="secondary" type="button">닫기</button></div>';document.body.append(practice);
  const guide=createJourneyGuide();
- let signature='',snapshot=null,goal=null,busy=false,hudDismissed=false,highlight=null,route=null,announcement=[],pending=new Set(),lastObserved=new Map();
+ let signature='',snapshot=null,goal=null,busy=false,hudDismissed=false,highlight=null,route=null,announcement=[],pending=new Set(),lastObserved=new Map(),onboardingToken=0;
  function hideHud(){hudDismissed=true;hud.hidden=true;$('world').focus();}
  $('journey-hide').onclick=hideHud;
  hud.addEventListener('click',event=>{if(!event.target.closest('button'))hideHud();});
@@ -74,13 +76,13 @@ export function createTutorialUI({request,stop,toast,getRoom,getSelfId,screenPoi
   const p=me(),step=current(),journey=p?.journey;hud.hidden=hudDismissed||p?.role!=='student'||!step;if(!step)currentHint.textContent='';
   if(!step){clearHighlight();if(dialog.open){$('tutorial-progress').textContent='첫 여행 미션 · 모두 완료';$('tutorial-title').textContent='우주 교실의 탐험가가 되었어요!';$('tutorial-body').textContent='다섯 미션을 모두 마쳤어요. 이제 배운 기능으로 친구들과 즐겁게 활동해 보세요.';$('tutorial-goals').replaceChildren();$('tutorial-next').hidden=true;dialog.querySelector('.journey-reward').hidden=true;}return;}
   const ready=step.goals.every(g=>done(g.id));goal=step.goals.find(g=>!done(g.id))?.id||null;
-  const key=JSON.stringify([journey,busy]);if(signature===key)return;signature=key;
+  const easy=isEasyExplanation(),key=JSON.stringify([journey,busy,easy]);if(signature===key)return;signature=key;
   $('journey-heading').textContent=`첫 여행 ${step.stage}/5 · ${step.title}`;
-  $('journey-instruction').textContent=ready?'조건을 모두 달성했어요. 완료 버튼으로 보상을 받으면 다음 미션이 열려요.':HELP[goal]||step.description;
+  $('journey-instruction').textContent=ready?'조건을 모두 달성했어요. 완료 버튼으로 보상을 받으면 다음 미션이 열려요.':(easy?EASY_TUTORIAL_HELP[goal]:null)||HELP[goal]||step.description;
   currentHint.textContent=$('journey-instruction').textContent;
   $('journey-claim').hidden=!ready;$('journey-claim').disabled=busy;
-  $('tutorial-progress').textContent=`첫 여행 미션 · ${step.stage} / 5`;$('tutorial-title').textContent=step.title;$('tutorial-body').textContent=step.description;
-  $('tutorial-goals').replaceChildren(...step.goals.map(g=>{const li=document.createElement('li');li.textContent=(done(g.id)?'완료 · ':'도전 · ')+g.label;li.classList.toggle('is-done',done(g.id));return li;}));
+  $('tutorial-progress').textContent=`첫 여행 미션 · ${step.stage} / 5`;$('tutorial-title').textContent=step.title;$('tutorial-body').textContent=easy?'화살표를 따라가며 하나씩 해 봐요.':step.description;
+  $('tutorial-goals').replaceChildren(...(easy?step.goals.filter(g=>g.id===goal):step.goals).map(g=>{const li=document.createElement('li');li.textContent=(done(g.id)?'완료 · ':'도전 · ')+g.label;li.classList.toggle('is-done',done(g.id));return li;}));
   $('tutorial-next').hidden=false;$('tutorial-next').disabled=busy;$('tutorial-next').textContent=ready?'완료 · 별 파편 1개 받기':'안내 시작하기';dialog.querySelector('.journey-reward').hidden=false;
   if(snapshot&&snapshot.stage===journey.stage)for(const id of goals())if(!snapshot.goals.includes(id)&&ARRIVALS.has(id))announcement.push(id);
   if(snapshot&&journey.stage!==snapshot.stage&&journey.stage<=5){announcement=[];toast(`${journey.stage}번째 미션이 열렸어요. ${step.title}`);}
@@ -113,12 +115,13 @@ export function createTutorialUI({request,stop,toast,getRoom,getSelfId,screenPoi
   if(!visible(el)){clearHighlight();return;}
   const modal=el.closest('dialog');if(modal&&arrow.parentNode!==modal)modal.append(arrow);else if(!modal&&arrow.parentNode!==document.body)document.body.append(arrow);
   if(highlight!==el){clearHighlight();highlight=el;el.classList.add('journey-target');}
+  arrow.dataset.mode='button';
   const placement=tutorialButtonArrowPlacement(el.getBoundingClientRect(),{width:innerWidth,height:innerHeight});
   arrow.hidden=false;arrow.style.left=placement.left+'px';arrow.style.top=placement.top+'px';arrow.style.transform=`rotate(${placement.rotation}deg)`;
  }
  function frame(now){
   const p=me(),step=current();if(!step||p?.role!=='student'||document.body.classList.contains('placing')){clearHighlight();requestAnimationFrame(frame);return;}
-  if(announcement.length&&!document.querySelector('dialog[open]')){const id=announcement.shift();$('journey-place-text').textContent=HELP[id];stop();notice.showModal();}
+  if(announcement.length&&!document.querySelector('dialog[open]')){const id=announcement.shift();$('journey-place-text').textContent=(isEasyExplanation()?EASY_TUTORIAL_HELP[id]:null)||HELP[id];stop();notice.showModal();}
   const modal=practice.open?practice:[...document.querySelectorAll('dialog[open]')].at(-1),button=buttonForGoal();
   if(button&&(!modal||modal.contains(button))){const functions=$('mobile-functions-toggle');pointButton(!visible(button)&&button.classList.contains('dock-button')&&functions&&visible(functions)?functions:button);}
   else if(modal){const close=modal.querySelector('button[data-close],button[id$="-close"],#tutorial-later');if(close&&visible(close))pointButton(close);else clearHighlight();}
@@ -127,12 +130,13 @@ export function createTutorialUI({request,stop,toast,getRoom,getSelfId,screenPoi
    const next=route?.points[0];if(next){
     const distance=Math.hypot(p.x-next.x,p.y-next.y);
     if(route.points.length===1&&distance<35&&route.target.interact&&visible($('touch-interact'))&&!$('touch-interact').disabled)pointButton($('touch-interact'));
-    else{clearHighlight();if(arrow.parentNode!==document.body)document.body.append(arrow);const pos=screenPoint({...p,kind:'player'}),targetPos=screenPoint(next);arrow.hidden=false;arrow.style.left=Math.max(8,Math.min(innerWidth-40,pos.x-16))+'px';arrow.style.top=Math.max(8,pos.y-avatarSizeOf(p)*pos.scale*.65-35)+'px';arrow.style.transform=`rotate(${Math.atan2(targetPos.y-pos.y,targetPos.x-pos.x)}rad)`;}
+    else{clearHighlight();if(arrow.parentNode!==document.body)document.body.append(arrow);const pos=screenPoint({...p,kind:'player'}),targetPos=screenPoint(next),size=48;arrow.dataset.mode='world';arrow.hidden=false;arrow.style.left=Math.max(8,Math.min(innerWidth-size-8,pos.x-size/2))+'px';arrow.style.top=Math.max(8,pos.y-avatarSizeOf(p)*pos.scale*.65-size-8)+'px';arrow.style.transform=`rotate(${Math.atan2(targetPos.y-pos.y,targetPos.x-pos.x)}rad)`;}
    }else clearHighlight();
   }else clearHighlight();
   requestAnimationFrame(frame);
  }
  requestAnimationFrame(frame);
+ document.addEventListener('explanation-mode-change',render);
  setInterval(()=>{
   render();if(!current())return;
   if($('universe-dialog').open)observe('world-map');
@@ -144,5 +148,6 @@ export function createTutorialUI({request,stop,toast,getRoom,getSelfId,screenPoi
   if($('inventory-dialog').open){const tab=document.querySelector('.inventory-page-tab[aria-selected="true"]');if(tab)observe('bag-'+tab.textContent.trim());}
   if($('chat-dialog').open)observe('chat-open');if($('crew-dialog').open)observe('friends-open');
  },300);
- return {open,update:render,observe,steps:JOURNEY_STEPS.map(s=>s.title),startIfNeeded(result){const p=result.room.players.find(p=>p.id===result.selfId);if(p?.role!=='student'||p.journey?.stage===6)return;const offer=$('password-offer-dialog');if(offer.open)offer.addEventListener('close',()=>{if($('lobby').hidden)open();},{once:true});else open();},reset(){hudDismissed=false;signature='';snapshot=null;goal=null;route=null;guide.reset();announcement=[];pending.clear();lastObserved.clear();hud.hidden=true;clearHighlight();if(dialog.open)dialog.close();if(notice.open)notice.close();if(practice.open)practice.close();}};
+ function openAfterPasswordDialogs(token){queueMicrotask(()=>{if(token!==onboardingToken||!$('lobby').hidden)return;const waiting=[$('password-offer-dialog'),$('password-dialog')].filter(d=>d.open);if(!waiting.length){open();return;}for(const d of waiting)d.addEventListener('close',()=>openAfterPasswordDialogs(token),{once:true});});}
+ return {open,update:render,observe,steps:JOURNEY_STEPS.map(s=>s.title),startIfNeeded(result){const p=result.room.players.find(p=>p.id===result.selfId);if(p?.role!=='student'||p.journey?.stage===6)return;openAfterPasswordDialogs(++onboardingToken);},reset(){onboardingToken++;hudDismissed=false;signature='';snapshot=null;goal=null;route=null;guide.reset();announcement=[];pending.clear();lastObserved.clear();hud.hidden=true;clearHighlight();if(dialog.open)dialog.close();if(notice.open)notice.close();if(practice.open)practice.close();}};
 }

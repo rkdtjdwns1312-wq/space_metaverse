@@ -66,6 +66,7 @@ import { fileURLToPath } from 'node:url';
 import { Server } from 'socket.io';
 import { RoomStore, ensure, GameError, playerEffectsView, nickname } from './rooms.js';
 import { PersistentRoomStore, pinHash, checkPin } from './persistent-rooms.js';
+import {hasDefaultPin} from './pin-auth.js';
 import {decryptTeacherCode,encryptTeacherCode,issueTeacherCode,matchesTeacherCode} from './teacher-access.js';
 import { advance, spawnInside, exitPosition, isNear, placementFree, addPlanet, movePlanet, arrivePosition } from './world.js';
 import { filterChat } from './chat-filter.js';
@@ -919,7 +920,8 @@ export function createClassroomServer({teacherKey, adminPassword=randomBytes(24)
       const {room,player}=session;
       // 방 공개 기록과 이 사람에게만 왔던 개인 안내(notes)를 시간순으로 합쳐 돌려줍니다.
       const messages=visibleHistory(room,player);
-      return {token:player.token,selfId:player.id,room:store.snapshot(room,player,clock()),chat:{messages},...(credentials?{credentials}:{})};
+      return {token:player.token,selfId:player.id,room:store.snapshot(room,player,clock()),chat:{messages},...(credentials?{credentials}:{}),
+        ...(player.role==='student'?{passwordChangeRecommended:!!persistent&&hasDefaultPin(player)}:{})};
     };
     const notJoined=()=>ensure(!socket.data.session,'먼저 현재 교실에서 나가주세요.');
     const authBucket=()=>{

@@ -1,3 +1,4 @@
+import {isEasyExplanation,setExplanationMode,explanationChoice} from './explanation-mode.js';
 import {mapOf,planetIdOfMap} from '/shared/config.js';
 import {STUDENT_QUESTIONS,POPULAR_QUESTIONS} from './student-help-data.js';
 import {searchHelp} from './help-search.js';
@@ -64,13 +65,17 @@ export function createClassroomHelp({getRoom,getSelfId,stop}){
   function showAnswer(answer){
     const article=document.createElement('article');article.className='help-answer-body';article.dataset.answerId=answer.id;
     const title=document.createElement('h3');title.textContent=answer.title;
-    const intro=document.createElement('p');intro.textContent=answer.text;article.append(title,intro);
+    const intro=document.createElement('p');intro.textContent=answer.text;article.append(title);
+    if(!isEasyExplanation()||!answer.steps?.length)article.append(intro);
     if(answer.steps){const steps=document.createElement('ol');for(const step of answer.steps){const li=document.createElement('li');li.textContent=step;steps.append(li);}article.append(steps);}
+    if(isEasyExplanation()&&answer.steps?.length){const details=document.createElement('details'),summary=document.createElement('summary');summary.textContent='더 알아보기';details.append(summary,intro);article.append(details);}
     if(answer.note){const note=document.createElement('p');note.className='help-note';note.textContent=answer.note;article.append(note);}
     content.append(article);
   }
   function render(){
     dialog.dataset.page=page.kind;
+    const old=dialog.querySelector('#help-explanation-choice');if(old)old.remove();
+    if(getRoom()?.players.find(p=>p.id===getSelfId())?.role==='student'){const choice=explanationChoice('help-explanation',isEasyExplanation()?'easy':'normal',setExplanationMode);choice.id='help-explanation-choice';dialog.querySelector('header').after(choice);}
     const home=page.kind==='topics',searching=page.kind==='search',answering=page.kind==='answer';
     tabs.hidden=!home;content.hidden=home;searchPanel.hidden=!searching;status.hidden=!searching;find.hidden=searching||answering;
     tabs.replaceChildren();content.replaceChildren();
@@ -88,6 +93,7 @@ export function createClassroomHelp({getRoom,getSelfId,stop}){
     const list=document.createElement('div');list.className='help-question-list';
     for(const answer of results){const button=document.createElement('button');button.type='button';button.className='secondary help-question';button.id='help-question-'+answer.id;button.dataset.answerId=answer.id;button.textContent=answer.title;button.onclick=()=>navigate({kind:'answer',answerId:answer.id});list.append(button);}content.append(list);
   }
+  document.addEventListener('explanation-mode-change',()=>{if(dialog.open)render();});
   search.oninput=()=>{page.query=search.value;render();body.scrollTop=0;};clear.onclick=()=>{page.query='';render();body.scrollTop=0;search.focus();};
   find.onclick=()=>{navigate({kind:'search',query:''});search.focus();};
   dialog.querySelector('#classroom-help-back').onclick=goBack;

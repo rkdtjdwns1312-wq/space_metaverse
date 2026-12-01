@@ -80,6 +80,7 @@ import {drawConstellationLine,drawConstellationPoint} from './forgotten-links-ar
 import {drawNamePortrait} from './forgotten-name-portraits.js';
 import {drawForgottenStatue,drawHomingStar} from './forgotten-constellation-art.js';
 import {drawGatherCount,drawGatherStar} from './forgotten-gather-art.js';
+import {mapViewScale,normalizeMapViewLevel} from './map-view-scale.js';
 import {STEADY_WALK_KEY,walkCameraAxis} from './walk-camera.js';
 import {drawStarRecordStatue,drawStarRecordRays,drawStarRecordMath} from './star-record-art.js';
 import {serenaMap,dormantSerena} from '/shared/serena.js';
@@ -227,7 +228,7 @@ export function createWorld(canvas) {
     for(const m of monsters){if(!monsterTracks.has(m.id))monsterTracks.set(m.id,createMotionTrack());monsterTracks.get(m.id).push(m.x,m.y,m.mapId,now);}
     for(const id of monsterTracks.keys())if(!monsters.some(m=>m.id===id)){monsterTracks.delete(id);monsterPoints.delete(id);}
   }
-  let view={x:0,y:0,scale:1},overview=false,mapArt=null;
+  let view={x:0,y:0,scale:1},viewLevel=0,mapArt=null;
   const mapPreload=createMapTransitionPreload({prepare:prepareMapArt,mapOf});
   function recordPosition(p,now,options){
     if(!tracks.has(p.id))tracks.set(p.id,createMotionTrack());
@@ -795,9 +796,9 @@ export function createWorld(canvas) {
     if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}
     const zone=placing&&myMapId===DEPARTMENT_ID?DEPARTMENT_ZONE:null;
     const bounds=map.viewBounds||{x:0,y:0,width:map.width,height:map.height};
-    const scale=zone?Math.min(rect.width/(zone.rx*2+300),rect.height/(zone.ry*2+300)):(placing||overview)?Math.min(rect.width/bounds.width,rect.height/bounds.height):Math.max(rect.width/1200,rect.height/760)||1;
+    const scale=zone?Math.min(rect.width/(zone.rx*2+300),rect.height/(zone.ry*2+300)):placing?Math.min(rect.width/bounds.width,rect.height/bounds.height):mapViewScale(rect,bounds,viewLevel);
     const me=points.get(selfId),cw=rect.width/scale,ch=rect.height/scale;
-    const following=steadyWalk&&me&&!placing&&!overview;
+    const following=steadyWalk&&me&&!placing&&viewLevel<3;
     const previous=followView?.width===cw&&followView.height===ch?followView:null;
     const x=bounds.x+(following?walkCameraAxis(me.x-bounds.x,cw,bounds.width,previous?previous.x-bounds.x:undefined,dpr*scale):
       cw>=bounds.width?(bounds.width-cw)/2:Math.max(0,Math.min(bounds.width-cw,(zone?.x??me?.x??bounds.x+bounds.width/2)-bounds.x-cw/2)));
@@ -806,7 +807,7 @@ export function createWorld(canvas) {
     view={x,y,scale,width:cw,height:ch};
     followView=following?view:null;
     interiorBoard.update({map,planet:planets.find(p=>p.id===map.planetId),view,rect,visible:!!selfId&&document.body.classList.contains('joined')});
-    canvas.dataset.viewX=x;canvas.dataset.viewY=y;canvas.dataset.viewScale=scale;
+    canvas.dataset.viewX=x;canvas.dataset.viewY=y;canvas.dataset.viewScale=scale;canvas.dataset.viewLevel=String(viewLevel);
     if(me){canvas.dataset.selfRenderX=me.x;canvas.dataset.selfRenderY=me.y;}
     ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle=map.theme==='sleeping-stars'?'#010203':'#e5e5f5';ctx.fillRect(0,0,w,h);
     ctx.setTransform(dpr*scale,0,0,dpr*scale,-x*dpr*scale,-y*dpr*scale);
@@ -1321,7 +1322,8 @@ export function createWorld(canvas) {
     },
     // Canvas에서 쓰는 카메라·배율과 동일하게 변환해야 물체 옆 안내가 이동 중에도 붙어 있습니다.
     screenPoint(point){const rect=canvas.getBoundingClientRect(),pos=point.kind==='monster'?(monsterPoints.get(point.id)||point):point.kind==='player'?(points.get(point.id)||point):point;return {x:rect.left+(pos.x-view.x)*view.scale,y:rect.top+(pos.y-view.y)*view.scale,scale:view.scale};},
-    setOverview(value){overview=!!value;},
+    setOverview(value){viewLevel=value?3:0;followView=null;},
+    setViewLevel(value){viewLevel=normalizeMapViewLevel(value);followView=null;},
     setPlacement(point,planetId=null){placement=point;placementPlanetId=planetId;},
     setPlacing(value){placing=Boolean(value);},
     placementOk,

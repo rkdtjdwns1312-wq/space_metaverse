@@ -708,7 +708,7 @@ body:has(.lobby:not([hidden])) #world{width:100%;height:100%;max-height:none;min
 /* First-journey guidance stays clear of the movement controls and does not capture the map. */
 #journey-hud{position:absolute;z-index:12;top:92px;left:50%;transform:translateX(-50%);width:min(370px,calc(100% - 36px));box-sizing:border-box;padding:12px 15px;border:2px solid #b8a1dd;border-radius:18px;background:#fffcf5f2;box-shadow:0 4px 15px #58447925;color:#4f4369;font-size:15px;line-height:1.5}
 #journey-hud[hidden],#journey-arrow[hidden],#journey-practice-items[hidden]{display:none}.journey-heading{display:flex;align-items:center;gap:10px}.journey-heading strong{flex:1}#journey-instruction{margin:8px 0 0}#journey-claim{width:100%;margin-top:10px;min-height:44px}
-#journey-arrow{position:fixed;width:32px;height:32px;line-height:32px;font:bold 32px sans-serif;color:#a349ec;text-shadow:0 0 3px #fff,1px 2px 2px #fff;pointer-events:none;z-index:9999;transform-origin:center}.journey-target{outline:3px solid #b97bdf!important;outline-offset:4px!important;box-shadow:0 0 0 7px #f2d8ff99!important}
+#journey-arrow{position:fixed;width:32px;height:32px;line-height:32px;font:bold 32px sans-serif;color:#a349ec;text-shadow:0 0 3px #fff,1px 2px 2px #fff;pointer-events:none;z-index:9999;transform-origin:center}#journey-arrow[data-mode="world"]{box-sizing:border-box;width:48px;height:48px;border:3px solid #fff;border-radius:50%;background:#17233e;color:#fff;display:grid;place-items:center;font-size:38px;line-height:1;text-shadow:0 1px 2px #07101f,1px 0 #07101f,-1px 0 #07101f;box-shadow:0 0 0 3px #f5c84c,0 3px 10px #0009}#journey-arrow[data-mode="world"][hidden]{display:none}.journey-target{outline:3px solid #b97bdf!important;outline-offset:4px!important;box-shadow:0 0 0 7px #f2d8ff99!important}
 #tutorial-goals{text-align:left;padding-left:23px;line-height:1.8;max-height:35vh;overflow:auto}#tutorial-goals .is-done{color:#33775c}.journey-reward{color:#7a568e;font-weight:700}#tutorial-dialog #tutorial-body{min-height:0}
 #journey-place-dialog{width:min(430px,calc(100vw - 32px));box-sizing:border-box}#journey-place-text{font-size:18px;line-height:1.7}
 #journey-practice-items{display:flex;flex-wrap:wrap;gap:10px;background:#faf4ff;border:1px dashed #baa1d8;border-radius:14px;padding:12px;margin-top:12px}#journey-practice-items>p{flex-basis:100%;margin:0;font-size:14px}.journey-practice-slot{flex:1;min-width:120px}.journey-practice-slot button{width:100%;display:flex;align-items:center;gap:8px;min-height:58px}.journey-practice-slot .item-art{width:38px;height:38px;object-fit:contain}.journey-practice-slot .icon{font-size:30px}
@@ -749,3 +749,25 @@ body.in-whale-stomach #journey-hud,body.in-whale-stomach #journey-arrow,body.in-
 #learning-station-dialog.learning-focus :is(#learning-progress,.learning-question-label){font-size:18px}
 #learning-station-dialog.learning-focus .dialog-actions button{min-height:46px;font-size:17px}
 @media(max-width:480px){#learning-station-dialog.learning-focus{width:calc(100vw - 16px);max-width:calc(100vw - 16px);padding:18px 14px}#learning-station-dialog.learning-focus .learning-choices{gap:10px}#learning-station-dialog.learning-focus .learning-answer{padding:10px}#learning-station-dialog.learning-focus .dialog-actions{gap:8px}}
+
+/* Four clear map viewing distances; only the map content changes scale. */
+#universe-dialog>.universe-actions{flex-wrap:wrap}.map-view-levels{flex:1 0 100%;box-sizing:border-box}
+.map-view-levels{width:100%;min-width:0;margin:0 0 8px;padding:8px;border:1px solid #d9cbea;border-radius:12px}.map-view-levels legend{font-weight:600;padding:0 6px}.map-view-levels>div{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.map-view-levels button{min-height:44px;padding:8px 5px;white-space:normal}.map-view-levels button[aria-pressed="true"]{background:#e7dcfa;border-color:#8062aa;color:#412b63;box-shadow:inset 0 0 0 1px #8062aa}@media(max-width:520px){.map-view-levels>div{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Both reading modes keep all game actions and rewards available. */
+.explanation-choice{border:0;padding:0;margin:10px 0;min-width:0}
+.explanation-choice legend{font-size:14px;font-weight:600;margin-bottom:6px}
+.explanation-choice>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.explanation-choice label{display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:6px 8px;box-sizing:border-box;background:#faf5ff;border:1px solid #bbaccc;border-radius:12px;font-size:16px;cursor:pointer}
+.explanation-choice label:has(input:checked){background:#e9dcfa;border-color:#745390;color:#39244f}
+.explanation-choice input[type=radio]{width:18px;height:18px;margin:0;flex:0 0 18px;accent-color:#735497}
+.lobby-entry form .explanation-choice label{margin:0}
+.lobby-entry form .explanation-choice input[type=radio]{min-height:18px;padding:0}
+.explanation-choice-hint{display:block;margin:0 0 10px;line-height:1.5}
+.easy-dialog-guide{clear:both;box-sizing:border-box;max-width:100%;margin:10px 0;padding:10px 12px;border:1px solid #c6b6de;border-radius:12px;background:#f7f2ff;color:#352746;font-size:16px;line-height:1.6}
+.easy-dialog-guide summary{font-weight:600;cursor:pointer;min-height:28px}
+.easy-dialog-guide ol{margin:6px 0 0;padding-left:24px}
+.easy-dialog-guide li+li{margin-top:5px}
+body[data-explanation-mode=easy] .help-answer-body{font-size:17px;line-height:1.75}
+body[data-explanation-mode=easy] #tutorial-body{font-size:17px}
+@media(max-height:500px){.easy-dialog-guide{font-size:14px;padding:6px 10px;line-height:1.4}}

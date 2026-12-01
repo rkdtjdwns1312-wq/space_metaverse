@@ -1,3 +1,4 @@
+import {createExplanationMode} from './explanation-mode.js';
 import {createTapMove} from './tap-move.js';
 import {installMobileViewport} from './mobile-viewport.js';
 import {pinDialogHeader} from './dialog-layout.js';
@@ -163,6 +164,7 @@ $('world').addEventListener('pointerdown',e=>{
 });
 $('world').addEventListener('contextmenu',e=>{if(selfId)e.preventDefault();});
 window.addEventListener('blur',()=>{mouseAim=null;});
+const explanationMode=createExplanationMode();
 const classroomHelp=createClassroomHelp({getRoom:()=>room,getSelfId:()=>selfId,stop});
 const helpButton=document.createElement('button');helpButton.id='dock-help';helpButton.type='button';helpButton.className='dock-button';helpButton.setAttribute('aria-label','도우미');helpButton.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5c4-2 6-2 9 0 3-2 5-2 9 0v15c-4-2-6-2-9 0-3-2-5-2-9 0ZM12 5v15"/></svg><span>도우미</span>';$('dock-menu').before(helpButton);helpButton.onclick=()=>classroomHelp.open();
 const reconnectOverlay=document.createElement('div');reconnectOverlay.id='reconnect-overlay';reconnectOverlay.hidden=true;reconnectOverlay.setAttribute('role','status');reconnectOverlay.setAttribute('aria-live','polite');
@@ -181,6 +183,7 @@ async function resumeExistingSession(){
       const result=await request('session:resume',{token:sessionToken});
       if(!socket.connected||socket.id!==attemptId)throw new Error('socket has been disconnected');
       enter(result);
+      accounts.entered(result);
     }
     catch(error){
       const recovery=sessionRecoveryAction(error,{connected:socket.connected,id:socket.id,attemptId});
@@ -261,8 +264,8 @@ const partyUI=createPartyUI({getRoom:()=>room,getSelfId:()=>selfId,request,stop,
 $('avatar-card').append($('experience-panel'));
 document.querySelector('.top-right').append($('connection'));
 $('connection').setAttribute('role','status');
-let overview=false;
-const universe=createUniverseUI({getRoom:()=>room,getSelfId:()=>selfId,stop,request,toast,onMapInfo:(mapId,opener)=>classroomHelp.openMapGuide(mapId,opener),onAreaView:()=>{overview=!overview;world.setOverview(overview);$('map-area-view').textContent=overview?'내 주변으로 돌아가기':'현재 맵 한눈에 보기';$('world').focus();}});
+
+const universe=createUniverseUI({getRoom:()=>room,getSelfId:()=>selfId,stop,request,toast,onMapInfo:(mapId,opener)=>classroomHelp.openMapGuide(mapId,opener),onAreaView:level=>{world.setViewLevel(level);$('world').focus();}});
 const joystick=createJoystick({onMove:value=>{if(!selfId||placing||document.querySelector('dialog:modal'))return;tapMove.cancel();touch=value;input();},onStop:()=>{touch={x:0,y:0};input();}});
 const temple=createTempleUI({request,stop,toast,getRoom:()=>room,getSelfId:()=>selfId});
 const teacherInventory=createTeacherInventoryUI({request,stop,toast,getPlayer:()=>room?.players.find(p=>p.id===selfId)});
@@ -1576,7 +1579,8 @@ function addChatMessage(msg){
 
 }
 function clearChat(){$('chat-log').replaceChildren();$('chat-empty').hidden=false;}
-function enter(result){
+function enter(result,fromForm=false){
+  explanationMode.enter(result,fromForm);
   showReconnect(false);
   arcade.setConnected(true);
   clearTeacherActiveItems();
@@ -1612,10 +1616,10 @@ function reset(message){
   vitals.reset();
   studentReminders.reset();
   teacherGhost.reset();
-  accounts.reset();
+  accounts.reset();explanationMode.reset();
   tutorial.reset();tutorialButton.hidden=true;
   clearStudentAccountPins();
-  universe.reset();overview=false;world.setOverview(false);$('map-area-view').textContent='현재 맵 한눈에 보기';
+  universe.reset();world.setViewLevel(0);
   social.reset();partyUI.reset();document.querySelector('.top-right').append($('connection'));
   stop();audio.playBgm('lobby');selfId=null;room=null;starRecordPlanetPrompt=null;forgottenNamesPrompt=false;forgottenNamesCastId=null;forgottenNameDraftCastId=null;if(forgottenNamesExpiryTimer)clearTimeout(forgottenNamesExpiryTimer);forgottenNamesExpiryTimer=null;saveToken(null);world.setRoom(null,null);
   $('lobby').hidden=false;showLobbyChoice(false);$('room-badge').hidden=true;$('leave').hidden=true;$('chat-panel').hidden=true;
@@ -1668,7 +1672,7 @@ function reset(message){
 }
 async function submit(event,handler){
   event.preventDefault();if(busy)return;busy=true;controls();$('form-message').textContent='';
-  try{await accounts.ready;const result=await handler();enter(result);accounts.entered(result,{login:mode==='student'});tutorial.startIfNeeded(result);}catch(e){$('form-message').textContent=e.message==='operation has timed out'?'응답이 늦어지고 있어요. 연결 상태를 확인해주세요.':e.message;}
+  try{await accounts.ready;const result=await handler();enter(result,mode==='student');accounts.entered(result,{login:mode==='student'});tutorial.startIfNeeded(result);}catch(e){$('form-message').textContent=e.message==='operation has timed out'?'응답이 늦어지고 있어요. 연결 상태를 확인해주세요.':e.message;}
   finally{busy=false;controls();}
 }
 $('student-form').onsubmit=e=>submit(e,async()=>{accounts.checkLink();const result=await request('room:join',{code:$('join-code').value,nickname:$('nickname').value,pin:$('student-pin').value});$('student-pin').value='';return result;});

@@ -135,7 +135,7 @@ export function createAccountsUI({getRoom,getSelfId,request,toast,saveToken}) {
     },
     entered(result,{login=false}={}){
       if(result.credentials?.length){for(const c of result.credentials){const p=result.room.players.find(p=>p.role==='student'&&p.nickname===c.nickname);if(p)issuedPins.set(p.id,c.pin);}renderCredentials(result.room);}
-      else if(login&&result.room.managedAccounts)$('password-offer-dialog').showModal();
+      if(result.passwordChangeRecommended===true&&!$('password-offer-dialog').open&&!$('password-dialog').open)$('password-offer-dialog').showModal();
     },
     reset(){issuedPins.clear();$('credentials-text').value='';$('account-delete-list').replaceChildren();delete $('account-delete-list').dataset.signature;renderCredentials(null);},
     checkLink(){if(managed&&!/^[A-Z0-9]{6}$/.test($('join-code').value.trim().toUpperCase()))throw new Error('선생님이 알려주신 교실 코드 6자리를 적어주세요.');}

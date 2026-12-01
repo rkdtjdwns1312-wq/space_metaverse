@@ -3,6 +3,12 @@ export class GameError extends Error {}
 
 export const PIN_RULES={attempts:5,lockMs:60_000};
 
+// Called only after successful entry, never in shared player snapshots or world ticks.
+export function hasDefaultPin(player){
+  const auth=player?.pin;if(!auth?.salt||!auth?.hash)return false;
+  return timingSafeEqual(Buffer.from(auth.hash,'hex'),scryptSync('1234',auth.salt,32));
+}
+
 export function pinHash(pin){
   if(typeof pin!=='string'||!/^\d{4}$/.test(pin))throw new GameError('비밀번호는 숫자 4자리로 입력해주세요.');
   const salt=randomBytes(16).toString('hex');

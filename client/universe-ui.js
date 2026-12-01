@@ -85,7 +85,9 @@ export function createUniverseUI({getRoom,getSelfId,stop,onAreaView,onMapInfo,re
     if(!me())return;stop();pageView='general';selected=me().mapId;signature='';lastTap=null;
     if(!dialog.open)dialog.showModal();render();
   };
-  $('map-area-view').onclick=()=>{close();onAreaView();};
+  const viewButtons=[...dialog.querySelectorAll('[data-map-view-level]')];
+  function selectViewLevel(level){for(const button of viewButtons)button.setAttribute('aria-pressed',String(Number(button.dataset.mapViewLevel)===level));}
+  for(const button of viewButtons)button.onclick=()=>{const level=Number(button.dataset.mapViewLevel);selectViewLevel(level);close();onAreaView(level);};
   $('map-info-current').onclick=()=>{if(me())onMapInfo?.(me().mapId,$('map-info-current'));};
   function node(id,icon){
     const button=document.createElement('div');button.className='universe-node';button.dataset.mapId=id;
@@ -276,6 +278,6 @@ export function createUniverseUI({getRoom,getSelfId,stop,onAreaView,onMapInfo,re
   return {
     update(){position=me()?{...me()}:null;const next=JSON.stringify([getRoom()?.serena?.state,getRoom()?.darkStar?.state,getRoom()?.starRecord?.state,getRoom()?.forgottenConstellation?.state,planets().map(p=>[p.id,p.name,p.color,p.x,p.y,p.customDesign])]);if(next!==artSignature){artSignature=next;backgrounds.clear();}render();},
     positions(data){if(data.monsters){const live=data.monsters.find(m=>m.alive&&m.constellationLinks)?.constellationLinks;links=live?{...live,expires:performance.now()+live.endsAt-live.serverNow}:null;}const own=data.positions.find(([id])=>id===getSelfId());if(own&&me()){position={mapId:me().mapId,x:own[1],y:own[2]};const now=performance.now();if(now-lastDraw>=100&&(minimapOpen||dialog.open)){lastDraw=now;render();}}},
-    reset(){links=null;thumbnailObserver?.disconnect();if(dialog.open)dialog.close();if(confirm.open)confirm.close();travelRevision++;position=null;selected=null;signature='';artSignature='';lastTap=null;backgrounds.clear();$('minimap').getContext('2d').clearRect(0,0,300,180);}
+    reset(){selectViewLevel(0);links=null;thumbnailObserver?.disconnect();if(dialog.open)dialog.close();if(confirm.open)confirm.close();travelRevision++;position=null;selected=null;signature='';artSignature='';lastTap=null;backgrounds.clear();$('minimap').getContext('2d').clearRect(0,0,300,180);}
   };
 }
