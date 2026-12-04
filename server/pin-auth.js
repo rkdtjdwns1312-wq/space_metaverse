@@ -1,3 +1,4 @@
+import {validStudentPassword,STUDENT_PASSWORD_HINT} from '../shared/student-password.js';
 import {randomBytes,scryptSync,timingSafeEqual} from 'node:crypto';
 export class GameError extends Error {}
 
@@ -10,13 +11,13 @@ export function hasDefaultPin(player){
 }
 
 export function pinHash(pin){
-  if(typeof pin!=='string'||!/^\d{4}$/.test(pin))throw new GameError('비밀번호는 숫자 4자리로 입력해주세요.');
+  if(!validStudentPassword(pin))throw new GameError(STUDENT_PASSWORD_HINT);
   const salt=randomBytes(16).toString('hex');
   return {salt,hash:scryptSync(pin,salt,32).toString('hex'),failures:0,lockedUntil:0};
 }
 
 export function checkPin(player,pin){
-  if(typeof pin!=='string'||!/^\d{4}$/.test(pin))throw new GameError('비밀번호는 숫자 4자리로 입력해주세요.');
+  if(!validStudentPassword(pin))throw new GameError(STUDENT_PASSWORD_HINT);
   const auth=player.pin,now=Date.now();
   if(auth.lockedUntil>now)throw new GameError('비밀번호를 여러 번 틀렸어요. 1분 후 다시 시도해주세요.');
   const valid=timingSafeEqual(Buffer.from(auth.hash,'hex'),scryptSync(pin,auth.salt,32));

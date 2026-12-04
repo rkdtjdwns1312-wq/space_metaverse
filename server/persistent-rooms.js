@@ -1,3 +1,4 @@
+import {validStudentPassword,STUDENT_PASSWORD_HINT} from '../shared/student-password.js';
 import {validateArchive} from './starlight-archive.js';
 import {validateLastLocation,rememberStudentLocation,studentReturnPosition} from './last-location.js';
 import {validateArtStudio} from './art-studio.js';
@@ -236,7 +237,7 @@ export class PersistentRoomStore extends RoomStore {
       accounts=data.studentAccounts.map(entry=>{
         ensure(entry&&typeof entry==='object'&&!Array.isArray(entry),'학생 이름과 비밀번호를 확인해주세요.');
         const name=nickname(entry.nickname);
-        ensure(typeof entry.pin==='string'&&/^\d{4}$/.test(entry.pin),'학생 비밀번호는 숫자 4자리로 입력해주세요.');
+        ensure(validStudentPassword(entry.pin),STUDENT_PASSWORD_HINT);
         return {nickname:name,pin:entry.pin};
       });
     }

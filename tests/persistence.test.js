@@ -123,7 +123,8 @@ test('수업 마치기/서버 재시작 후 코드·학생 id·행성·소속·�
 test('PIN은 필수이며 5회 오류 잠금은 새 소켓/재시작에도 유지되고 교사만 새 PIN을 지정한다',async t=>{
   const f=await fixture(t),{teacher,code}=await classroom(f),s=await f.connect();
   assert.equal((await call(s,'room:join',{code,nickname:'1'})).ok,false);
-  assert.equal((await join(s,code,'1','abcd')).ok,false);
+  // Letters are valid passwords now; a too-short value must still be rejected.
+  assert.equal((await join(s,code,'1','abc')).ok,false);
   const j=await join(s,code);assert.ok(j.ok);await call(s,'room:leave');
   for(let i=0;i<5;i++)assert.equal((await join(await f.connect(),code,'1','9999')).ok,false);
   const locked=await join(await f.connect(),code);assert.equal(locked.ok,false);assert.match(locked.error,/1분/);

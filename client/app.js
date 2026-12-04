@@ -1,3 +1,4 @@
+import {validStudentPassword,STUDENT_PASSWORD_HINT,STUDENT_PASSWORD_MIN,STUDENT_PASSWORD_MAX} from '/shared/student-password.js';
 import {createExplanationMode} from './explanation-mode.js';
 import {createTapMove} from './tap-move.js';
 import {installMobileViewport} from './mobile-viewport.js';
@@ -419,9 +420,9 @@ function renderStudentAccountRows(){
     const name=document.createElement('input');name.className='student-account-name';name.maxLength=12;name.required=true;
     name.autocomplete='off';name.value=studentAccountDraft[index]?.name||'';name.setAttribute('aria-label',(index+1)+'번 학생 이름');
     const pinLabel=document.createElement('label');pinLabel.textContent='비밀번호';
-    const pin=document.createElement('input');pin.className='student-account-pin';pin.type='password';pin.inputMode='numeric';
-    pin.pattern='[0-9]{4}';pin.minLength=4;pin.maxLength=4;pin.required=true;pin.autocomplete='new-password';
-    pin.value=studentAccountDraft[index]?.pin||'';pin.setAttribute('aria-label',(index+1)+'번 학생 비밀번호 (숫자 4자리)');
+    const pin=document.createElement('input');pin.className='student-account-pin';pin.type='password';
+    pin.minLength=STUDENT_PASSWORD_MIN;pin.maxLength=STUDENT_PASSWORD_MAX;pin.required=true;pin.autocomplete='new-password';
+    pin.value=studentAccountDraft[index]?.pin||'';pin.setAttribute('aria-label',(index+1)+'번 학생 비밀번호');
     nameLabel.append(name);pinLabel.append(pin);row.append(nameLabel,pinLabel);rows.push(row);
   }
   $('student-account-rows').replaceChildren(...rows);
@@ -1417,7 +1418,7 @@ $('shards-give').onclick=async()=>{
 };
 $('pin-save').onclick=async()=>{
   const pin=$('reset-pin').value;
-  if(!/^\d{4}$/.test(pin)){toast('비밀번호는 숫자 4자리로 입력해 주세요.');return;}
+  if(!validStudentPassword(pin)){toast(STUDENT_PASSWORD_HINT);return;}
   try{await request('student:pin:set',{playerId:$('pin-target').value,pin});$('reset-pin').value='';toast('학생 비밀번호를 바꿨어요.');}
   catch(e){toast(e.message);}
 };
